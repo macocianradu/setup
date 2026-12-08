@@ -3,9 +3,20 @@ require("snacks").setup {
         enabled = true,
         resolve = function(path, src)
             local api = require "obsidian.api"
-            if api.path_is_note(path) then
-                return api.resolve_attachment_path(src)
+            if not api.path_is_note(path) then
+                return
             end
+            -- Each vault (~/notes/personal, ~/notes/work) keeps its own
+            -- attachments/ folder: use the nearest one above the note.
+            local dir = vim.fs.find("attachments", {
+                path = vim.fs.dirname(path),
+                upward = true,
+                type = "directory",
+            })[1]
+            if dir and vim.uv.fs_stat(dir .. "/" .. src) then
+                return dir .. "/" .. src
+            end
+            return api.resolve_attachment_path(src)
         end
     },
     indent = {
